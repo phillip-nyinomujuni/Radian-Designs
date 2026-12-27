@@ -1,0 +1,189 @@
+export const fields = ["Architecture", "Civil Works", "Fashion"] as const;
+export type Field = (typeof fields)[number];
+export const slug = (s: string) => s.toLowerCase().replace(/ /g, "-");
+export const experiences = [
+  "Project consultation",
+  "Site enquiry",
+  "Fitting request",
+];
+export type Project = {
+  id: string;
+  title: string;
+  field: Field;
+  kind: string;
+  year: string;
+  location: string;
+  stage: string;
+  story: string;
+  detail: string;
+  photos: string[];
+  alt: string;
+  published: boolean;
+  sample: boolean;
+};
+export type Settings = {
+  name: string;
+  about: string;
+  place: string;
+  email: string;
+  whatsapp: string;
+  instagram: string;
+  slides: string[];
+  studio: string;
+  brands: string[];
+  services: string[];
+};
+export type Portfolio = {
+  settings: Settings;
+  projects: Project[];
+  rev: number;
+};
+export type Enquiry = {
+  id: string;
+  name: string;
+  created: number;
+  email: string;
+  phone: string;
+  interest: string;
+  project: string;
+  message: string;
+  status: "new" | "read" | "archived";
+};
+export type Dashboard = {
+  portfolio: Portfolio;
+  messages: Enquiry[];
+  editor?: string;
+  owner: boolean;
+  email: string;
+};
+export const asset = (s: string) => "/images/" + s + ".webp";
+function sample(
+  id: string,
+  title: string,
+  field: Field,
+  kind: string,
+  stage: string,
+  story: string,
+  detail: string,
+  alt: string,
+  ...photos: string[]
+): Project {
+  return {
+    id,
+    title,
+    field,
+    kind,
+    stage,
+    story,
+    detail,
+    alt,
+    year: "",
+    location: "",
+    photos: photos.map(asset),
+    published: true,
+    sample: true,
+  };
+}
+export const initial: Portfolio = {
+  rev: 0,
+  settings: {
+    name: "Radian Designs",
+    place: "",
+    email: "",
+    whatsapp: "",
+    instagram: "",
+    about:
+      "A house begins with the way you spend your mornings. A dress begins with the way you want to move. At Radian Designs, we start each commission by listening to the person who will live with it.",
+    slides: [asset("campaign"), asset("residence"), asset("crossing")],
+    studio: asset("materials"),
+    brands: ["", "", "Radian Designs"],
+    services: [
+      "From early sketches to plans for your home, shop or studio. Tell us about the site, the rooms you need and how you want them to feel.",
+      "Walkways, access routes, drainage and outdoor spaces. Share the location, the site conditions and the problem you want to solve.",
+      "A made-to-measure piece for an occasion or everyday wear. Bring an idea, your preferred fabric and the date you’ll need it. We’ll discuss the cut and arrange a fitting.",
+    ],
+  },
+  projects: [
+    sample(
+      "courtyard-house",
+      "Courtyard House",
+      "Architecture",
+      "Residential",
+      "Concept design",
+      "How do you keep a house open to the garden on a hot afternoon? Here, the upper floor reaches beyond the glass to shade a terrace that runs the length of the house.",
+      "Inside, a timber screen filters the low sun. A broad stair faces the courtyard, so the garden stays in view on the way upstairs.",
+      "A stone and timber house overlooking a planted courtyard.",
+      "court",
+      "interior",
+    ),
+    sample(
+      "sienna",
+      "Sienna",
+      "Fashion",
+      "Evening wear",
+      "Made to measure",
+      "A single fold lifts from the waist to frame one shoulder. The rest of the cloth falls into a full skirt, giving the wearer room for a long stride.",
+      "Rust-coloured fabric catches the light along the ridges of the pleats. A fitted inner layer holds the shape at the waist.",
+      "An asymmetric, pleated gown in burnt sienna.",
+      "gown",
+      "campaign",
+    ),
+    sample(
+      "valley-crossing",
+      "Valley Crossing",
+      "Civil Works",
+      "Pedestrian bridge",
+      "Design study",
+      "A walking route across a wooded valley follows a shallow arc. The design keeps the crossing open to views of the trees below.",
+      "The warm tone of the metal balustrade picks up the colour of the soil at each end of the path.",
+      "A gently curving pedestrian bridge over a wooded valley.",
+      "bridge",
+    ),
+    sample(
+      "screen-house",
+      "Screen Pavilion",
+      "Architecture",
+      "Gallery",
+      "Concept design",
+      "A gallery wrapped in a perforated brick wall. From the street the building feels solid, but inside the screen casts a changing pattern across the floor.",
+      "Varying the spacing between bricks allows glimpses of the garden from the entrance and softer light near the works on display.",
+      "Warm sunlight on a perforated brick pavilion.",
+      "pavilion",
+    ),
+    sample(
+      "waters-edge",
+      "Water’s Edge",
+      "Civil Works",
+      "Public space",
+      "Design study",
+      "The edge of a lakeside path becomes a place to sit. Wide steps follow the curve of the shoreline, leaving the upper route open for people passing through.",
+      "Planted areas separate the paved path from the seating and soften the transition down to the lake.",
+      "Steps and planted terraces alongside a lake.",
+      "lake",
+    ),
+    sample(
+      "ivory",
+      "Ivory Tailoring",
+      "Fashion",
+      "Tailoring",
+      "Made to measure",
+      "The starting point for this suit was a wide lapel. Its sharp line carries through the jacket shoulders, balanced by a loose trouser leg.",
+      "A warm ivory cloth keeps the focus on the cut. The length of the jacket and the break of the trouser can be adjusted at the fitting.",
+      "An ivory double-breasted suit with a strong shoulder.",
+      "suit",
+    ),
+  ],
+};
+export const samples = new Set([
+  ...initial.settings.slides,
+  initial.settings.studio,
+  ...initial.projects.flatMap((p) => p.photos),
+]);
+export const publicContent = (p: Portfolio): Portfolio => ({
+  ...p,
+  projects: p.projects.filter((x) => x.published),
+});
+export const waLink = (number: string, text = "") =>
+  "https://wa.me/" +
+  number.replace(/\D/g, "") +
+  (text ? "?text=" + encodeURIComponent(text) : "");
