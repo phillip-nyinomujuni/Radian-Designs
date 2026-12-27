@@ -897,18 +897,55 @@ select {
     flex-direction: column;
     gap: 26px;
   }
+  /* Layer the text over the active photo. Its natural proportions and
+     the space for the controls set the height, even on tall phones. */
   .hero {
-    --focal: 64% 10%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    background: #190f09;
+  }
+  .heroVisual,
+  .heroInner {
+    grid-area: 1 / 1;
+  }
+  .heroVisual {
+    position: relative;
+    display: block;
+    align-self: center;
+    z-index: -2;
+  }
+  .heroVisual .scene {
+    object-fit: contain;
+    object-position: center;
+    aspect-ratio: auto 1672 / 941;
+    max-height: 125vw;
+  }
+  .heroVisual .scene.visible {
+    position: relative;
+    height: auto;
+  }
+  .heroInner {
+    height: auto;
+    padding-block: calc(var(--head) + 12px) 110px;
+  }
+  .heroText {
+    margin: 0;
+    max-width: 100%;
   }
   .hero h1 {
     font-size: 9.8vw;
+  }
+  .hero .longTitle {
+    font-size: min(9vw, 4.8rem);
   }
   .disciplines a {
     font-size: 0.79rem;
     letter-spacing: 0.13em;
   }
-  .heroText {
-    max-width: 74%;
+  .heroBase:has(.thumbs button:nth-child(4)) .counter {
+    display: none;
   }
   .split {
     gap: 5%;
@@ -926,7 +963,7 @@ select {
 }
 @media (max-width: 800px) {
   :root {
-    --head: 82px;
+    --head: clamp(68px, 12vw, 82px);
     --pad: 5vw;
   }
   .headInner {
@@ -987,33 +1024,46 @@ select {
     z-index: 1;
   }
 
-  .heroText {
-    max-width: 100%;
-    margin-top: 0;
+  .heroVisual {
+    mask-image: linear-gradient(transparent, #000 11%, #000 84%, transparent);
+  }
+  .heroInner {
+    min-height: max(32vw + 200px, 56.3vw + 48px);
+    padding-block: calc(var(--head) + 20px) 84px;
   }
   .hero h1 {
-    font-size: 12.5vw;
+    font-size: 10.4vw;
   }
   .disciplines a {
     font-size: 0.77rem;
   }
-  .shade,
-  .shade.deeper {
+  .hero h1,
+  .disciplines a {
+    text-shadow: 0 1px 5px #120700d9;
+  }
+  .hero .shade {
     background:
-      linear-gradient(
-        #10070370,
-        transparent 23%,
-        #11090024 45%,
-        #1009048f 72%,
-        #10080495
-      ),
-      linear-gradient(90deg, #12080035, transparent);
+      linear-gradient(90deg, #10090473, #10090422 60%, transparent),
+      linear-gradient(transparent 40%, #11080550 58%, #11080533);
+  }
+  .hero .shade.deeper {
+    background:
+      linear-gradient(90deg, #100904a6, #10090465 61%, transparent),
+      linear-gradient(transparent 30%, #11080555 55%, transparent 80%);
+  }
+  .pill.explore {
+    margin-top: clamp(18px, 5vw, 28px);
+  }
+  .hero .circle {
+    width: 44px;
+    height: 44px;
   }
   .thumbs {
     gap: 10px;
   }
   .thumbs button {
-    width: 66px;
+    width: min(14.5vw, 76px);
+    aspect-ratio: 1.48;
   }
   .counter {
     margin-left: 6px;
@@ -1052,15 +1102,8 @@ select {
   :root {
     --pad: 6vw;
   }
-  .hero h1 {
-    font-size: 16vw;
-    letter-spacing: -0.023em;
-  }
-  .hero .longTitle {
-    font-size: 12vw;
-  }
   .disciplines {
-    margin-top: 14px;
+    margin-top: 10px;
   }
   .disciplines a {
     font-size: clamp(0.75rem, 3.05vw, 0.96rem);
@@ -1072,10 +1115,9 @@ select {
     height: 3px;
   }
   .pill.explore {
-    margin-top: 29px;
-    min-height: 48px;
-    padding: 12px 21px;
-    font-size: 0.94rem;
+    min-height: 44px;
+    padding: 10px 19px;
+    font-size: 0.9rem;
   }
   .heroBase {
     bottom: 4.7%;
@@ -1083,34 +1125,22 @@ select {
   .slideControls {
     gap: 9px;
   }
-  .hero .circle {
-    width: 40px;
-    height: 40px;
-  }
   .hero .circle svg {
     width: 18px;
   }
   .counter {
-    font-size: 0.81rem;
+    display: none;
+  }
+  .thumbs:has(button:nth-child(4)) {
     gap: 7px;
-    margin-left: 5px;
-  }
-  .track {
-    width: 8vw;
-  }
-  .thumbs {
-    gap: 8px;
+    max-width: calc(100% - 110px);
   }
   .thumbs button {
-    width: 11.5vw;
-    aspect-ratio: 1.1;
+    min-width: 0;
   }
   .thumbs button[aria-current="true"]:after {
     inset: -3px;
     border-width: 1px;
-  }
-  .heroBase:has(.thumbs button:nth-child(4)) .counter {
-    display: none;
   }
   .block {
     padding-block: 58px;
@@ -1176,9 +1206,6 @@ select {
   .disciplines a + a:before {
     margin-inline: 1.65vw;
   }
-  .counter {
-    display: none;
-  }
   .filters button {
     padding: 9px;
     font-size: 0.83rem;
@@ -1225,6 +1252,12 @@ select {
     font-size: 0.75rem;
     letter-spacing: 0;
   }
+  .thumbs {
+    gap: 7px;
+  }
+  .slideControls {
+    gap: 6px;
+  }
 }
 .business {
   display: flex;
@@ -1257,113 +1290,5 @@ select {
   .business {
     flex-direction: column;
     align-items: flex-start;
-  }
-}
-/* Phones have a photo stage above the title. Preserve the entire original
-   photo even when a taller image is uploaded to a later slideshow. */
-@media (max-width: 800px),
-  (max-width: 1030px) and (orientation: portrait),
-  (max-height: 510px) and (max-width: 1000px) {
-  .mast:not(.ink) {
-    background: #1d1511;
-  }
-  .hero {
-    height: auto;
-    min-height: 0;
-    padding-top: var(--head);
-    background: #1d1511;
-  }
-  .heroVisual {
-    display: block;
-    position: relative;
-    width: 100%;
-    line-height: 0;
-    isolation: isolate;
-  }
-  .heroVisual .scene {
-    z-index: 0;
-    object-fit: contain;
-    object-position: 50% 50%;
-    aspect-ratio: auto 1672/941;
-    max-height: 125vw;
-  }
-  .heroVisual .scene.visible {
-    position: relative;
-    height: auto;
-    z-index: 1;
-  }
-  .hero .shade {
-    display: none;
-  }
-  .heroInner {
-    height: auto;
-    flex-direction: column;
-    padding: clamp(30px, 5svh, 50px) 0 clamp(24px, 4svh, 38px);
-    gap: clamp(32px, 5.7svh, 54px);
-    align-items: center;
-  }
-  .heroText {
-    margin: 0;
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-  }
-  .hero h1 {
-    font-size: min(16.75vw, 6rem);
-    margin: 0;
-    line-height: 1.04;
-  }
-  .hero .longTitle {
-    font-size: min(12vw, 5.5rem);
-  }
-  .disciplines {
-    justify-content: center;
-  }
-  .pill.explore {
-    margin-top: 26px;
-  }
-  .heroBase {
-    position: static;
-    max-width: 560px;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .hero .circle {
-    width: 44px;
-    height: 44px;
-  }
-  .hero .counter {
-    display: none;
-  }
-  .hero .thumbs button {
-    width: clamp(48px, 15vw, 80px);
-    aspect-ratio: 1.48;
-  }
-  .heroBase:has(.thumbs button:nth-child(4)) {
-    flex-direction: column-reverse;
-    gap: 22px;
-  }
-  .hero .thumbs:has(button:nth-child(4)) button {
-    width: min(15vw, 75px);
-  }
-  .thumbs {
-    gap: 10px;
-  }
-}
-@media (max-width: 360px) {
-  .hero .thumbs button {
-    width: 14vw;
-  }
-  .hero .thumbs {
-    gap: 7px;
-  }
-  .hero .slideControls {
-    gap: 6px;
-  }
-  .hero .disciplines a {
-    letter-spacing: 0;
-  }
-  .hero .disciplines a + a:before {
-    margin-inline: 1.4vw;
   }
 }
