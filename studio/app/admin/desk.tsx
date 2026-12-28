@@ -21,6 +21,7 @@ import {
   type Field,
   type Enquiry,
   fields,
+  isPublicField,
   samples,
   waLink,
 } from "../content";
@@ -234,6 +235,7 @@ function WorkForm({
   const put = (k: keyof Project) => (v: string) =>
     set((prev) => ({ ...prev, [k]: v }));
   const fashion = p.field === "Fashion";
+  const privateOnly = !isPublicField(p.field);
   async function persist(published: boolean) {
     if (!p.title.trim()) {
       error("Add a title first.");
@@ -274,7 +276,7 @@ function WorkForm({
         className="form"
         onSubmit={(e) => {
           e.preventDefault();
-          persist(true);
+          persist(!privateOnly);
         }}
       >
         <Input
@@ -302,6 +304,12 @@ function WorkForm({
             example={fashion ? "Bridal, suits…" : "Residential, bridge…"}
           />
         </div>
+        {privateOnly && (
+          <p className="helper">
+            Civil Works is hidden from the website. This project stays in the
+            dashboard.
+          </p>
+        )}
         <Photos
           name="Gallery"
           images={p.photos}
@@ -363,18 +371,22 @@ function WorkForm({
           <button disabled={busy || working} className="pill black">
             {busy
               ? "Saving…"
-              : item.published
-                ? "Save changes"
-                : "Publish project"}
+              : privateOnly
+                ? "Save privately"
+                : item.published
+                  ? "Save changes"
+                  : "Publish project"}
           </button>
-          <button
-            type="button"
-            className="pill outline"
-            disabled={busy || working}
-            onClick={() => persist(false)}
-          >
-            {item.published ? "Move to drafts" : "Save draft"}
-          </button>
+          {!privateOnly && (
+            <button
+              type="button"
+              className="pill outline"
+              disabled={busy || working}
+              onClick={() => persist(false)}
+            >
+              {item.published ? "Move to drafts" : "Save draft"}
+            </button>
+          )}
           <button type="button" disabled={busy || working} onClick={cancel}>
             Cancel
           </button>
@@ -453,6 +465,12 @@ function Profile({
             set={put("place")}
           />
         </div>
+        <Input
+          label="Homepage tagline"
+          max={65}
+          value={s.tagline ?? ""}
+          set={put("tagline")}
+        />
         <Photos
           name="Homepage slideshow"
           limit={5}
@@ -470,42 +488,45 @@ function Profile({
           required
         />
         <Photos
-          name="Studio image"
+          name="Studio portrait or image"
           limit={1}
           images={[s.studio]}
           set={(photos) => put("studio")(photos[0])}
           working={working}
           lock={lock}
         />
-        {fields.map((f, i) => (
-          <div key={f} className="brandForm">
-            <Input
-              label={f + " business name (optional)"}
-              value={s.brands[i]}
-              max={60}
-              set={(v) =>
-                set((prev) => ({
-                  ...prev,
-                  brands: prev.brands.map((x, j) => (i === j ? v : x)),
-                }))
-              }
-            />
-            <Input
-              label={f + " services"}
-              required
-              key={i}
-              rows={3}
-              value={s.services[i]}
-              max={650}
-              set={(v) =>
-                set((prev) => ({
-                  ...prev,
-                  services: prev.services.map((x, j) => (i === j ? v : x)),
-                }))
-              }
-            />
-          </div>
-        ))}
+        {fields.map(
+          (f, i) =>
+            isPublicField(f) && (
+              <div key={f} className="brandForm">
+                <Input
+                  label={f + " heading (optional)"}
+                  value={s.brands[i]}
+                  max={60}
+                  set={(v) =>
+                    set((prev) => ({
+                      ...prev,
+                      brands: prev.brands.map((x, j) => (i === j ? v : x)),
+                    }))
+                  }
+                />
+                <Input
+                  label={f + " services (one per line)"}
+                  required
+                  key={i}
+                  rows={5}
+                  value={s.services[i]}
+                  max={650}
+                  set={(v) =>
+                    set((prev) => ({
+                      ...prev,
+                      services: prev.services.map((x, j) => (i === j ? v : x)),
+                    }))
+                  }
+                />
+              </div>
+            ),
+        )}
         <Input
           label="Business email"
           type="email"
@@ -908,7 +929,12 @@ export default function Desk({
                     {p.title}
                   </button>
                   <p>
-                    {p.field} · {p.published ? "Published" : "Draft"}
+                    {p.field} ·{" "}
+                    {!isPublicField(p.field)
+                      ? "Private"
+                      : p.published
+                        ? "Published"
+                        : "Draft"}
                     {p.sample ? " · Sample" : ""}
                   </p>
                 </div>

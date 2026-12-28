@@ -1,5 +1,5 @@
 .desk {
-  --paper: #f8f7f4;
+  --paper: #fcf9fd;
   background: var(--paper);
   min-height: 100vh;
   padding-bottom: 90px;
@@ -8,7 +8,7 @@
   max-width: 1060px;
 }
 .deskHead {
-  background: #25211e;
+  background: var(--ink);
   color: white;
 }
 .deskHead .wrap,
@@ -41,7 +41,7 @@
   overflow-wrap: anywhere;
 }
 .deskBrand .mark {
-  width: 43px;
+  width: 64px;
 }
 .desk h1 {
   font-size: clamp(3rem, 6vw, 5rem);
@@ -92,7 +92,7 @@
 }
 .desk button:not(.pill):not(:disabled):hover,
 .tools a:hover {
-  color: #bc7146;
+  color: var(--plum);
 }
 .desk button:disabled {
   cursor: default;
