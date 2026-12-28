@@ -3,9 +3,9 @@ import { publicContent } from "./content";
 import PortfolioSite from "./portfolio";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
-  const { settings } = await content();
+  const { settings } = publicContent(await content());
   return {
-    title: settings.name + " — Architecture, Civil Works & Fashion",
+    title: settings.name + " — Fashion & Architecture",
     description: settings.about.slice(0, 160),
     openGraph: {
       title: settings.name,

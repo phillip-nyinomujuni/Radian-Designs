@@ -8,7 +8,7 @@ import {
   LayoutGrid,
   Check,
   Plus,
-  Minus,
+  House,
   Expand,
   Link as LinkIcon,
   Camera,
@@ -20,7 +20,9 @@ import {
   type Settings,
   type Portfolio,
   type Field,
+  asset,
   fields,
+  publicFields,
   slug,
   waLink,
 } from "./content";
@@ -30,8 +32,8 @@ type Contact = { interest: Field | "General"; project?: string };
 type Open = (data: Contact) => void;
 const nav = [
   ["home", "Home"],
-  ["work", "Our Work"],
   ["services", "Services"],
+  ["work", "Our Work"],
   ["studio", "The Studio"],
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -165,8 +167,9 @@ function Hero({ settings }: { settings: Settings }) {
       <div className="wrap heroInner">
         <div className="heroText">
           <h1 className={name.length > 18 ? "longTitle" : ""}>{name}</h1>
+          {settings.tagline && <p className="tagline">{settings.tagline}</p>}
           <div className="disciplines">
-            {fields.map((f, i) => (
+            {publicFields.map((f) => (
               <a href={"#" + slug(f)} key={f}>
                 {f}
               </a>
@@ -225,6 +228,24 @@ function Hero({ settings }: { settings: Settings }) {
     </section>
   );
 }
+function ServiceList({ text }: { text: string }) {
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 1) return <p>{lines[0]}</p>;
+  return (
+    <ul className="serviceList">
+      {lines.map((line, index) => (
+        <li key={index}>
+          <Check aria-hidden="true" size={16} strokeWidth={3} />
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Gallery({
   projects,
   settings,
@@ -239,7 +260,7 @@ function Gallery({
   useEffect(() => {
     function hash() {
       const id = location.hash.slice(1),
-        field = fields.find((f) => slug(f) === id);
+        field = publicFields.find((f) => slug(f) === id);
       if (field || id === "work") {
         setFilter(field || "All");
         setLimit(6);
@@ -253,13 +274,13 @@ function Gallery({
   const shown = projects.filter((p) => filter === "All" || p.field === filter);
   return (
     <section id="work" className="wrap block">
-      {fields.map((f) => (
+      {publicFields.map((f) => (
         <span id={slug(f)} key={f} className="anchor" />
       ))}
       <div className="sectionTitle">
         <h2>Selected work</h2>
         <div className="filters" aria-label="Filter projects">
-          {(["All", ...fields] as const).map((f) => (
+          {(["All", ...publicFields] as const).map((f) => (
             <button
               key={f}
               aria-pressed={filter === f}
@@ -290,18 +311,14 @@ function Gallery({
             {settings.brands[fields.indexOf(filter)] && (
               <h3>{settings.brands[fields.indexOf(filter)]}</h3>
             )}
-            <p>{settings.services[fields.indexOf(filter)]}</p>
+            <ServiceList text={settings.services[fields.indexOf(filter)]} />
           </div>
           {shown.length > 0 && (
             <button
               className="pill outline"
               onClick={() => open({ interest: filter })}
             >
-              {filter === "Fashion"
-                ? "Request a fitting"
-                : filter === "Architecture"
-                  ? "Discuss a project"
-                  : "Discuss a site"}
+              {filter === "Fashion" ? "Request a fitting" : "Discuss a project"}
             </button>
           )}
         </div>
@@ -353,49 +370,60 @@ function Gallery({
     </section>
   );
 }
-function Services({ settings, open }: { settings: Settings; open: Open }) {
-  const [selected, setSelected] = useState(0);
+function ServiceIcon({ field }: { field: Field }) {
+  if (field === "Architecture")
+    return <House aria-hidden="true" strokeWidth={1.5} />;
   return (
-    <section id="services">
-      <div className="wrap block split">
-        <div>
-          <h2>Services</h2>
-          <p className="intro">Choose a service to start a conversation.</p>
-        </div>
-        <div>
-          {fields.map((f, i) => (
-            <div className="service" key={f}>
-              <h3>
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M18 3v3m-4-1-4 2 4 9-8 14q12 4 24 0l-8-14 4-9-4-2q-4 5-8 0Z" />
+      <path d="M14 16h8m-6 3-3 12m7-12 3 12" />
+    </svg>
+  );
+}
+
+function Services({ settings, open }: { settings: Settings; open: Open }) {
+  return (
+    <section id="services" aria-label="Services">
+      <div className="wrap offerings">
+        {publicFields.map((field) => {
+          const index = fields.indexOf(field);
+          return (
+            <article key={field}>
+              <h2>
+                <span className="serviceIcon">
+                  <ServiceIcon field={field} />
+                </span>
+                {settings.brands[index] || field}
+              </h2>
+              <ServiceList text={settings.services[index]} />
+              <div className="offerActions">
                 <button
-                  aria-expanded={selected === i}
-                  onClick={() => setSelected(selected === i ? -1 : i)}
+                  className="pill black"
+                  onClick={() => open({ interest: field })}
                 >
-                  {f}
-                  {selected === i ? <Minus /> : <Plus />}
+                  {field === "Fashion"
+                    ? "Request a fitting"
+                    : "Discuss a project"}
                 </button>
-              </h3>
-              {selected === i && (
-                <div className="serviceBody">
-                  {settings.brands[i] && <strong>{settings.brands[i]}</strong>}
-                  <p>{settings.services[i]}</p>
-                  <button
-                    className="textLink"
-                    onClick={() => open({ interest: f })}
-                  >
-                    {i === 2
-                      ? "Request a fitting"
-                      : i === 1
-                        ? "Discuss a site"
-                        : "Discuss a project"}
-                  </button>
-                  <a className="textLink" href={"#" + slug(f)}>
-                    View work
-                  </a>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                <a
+                  className="textLink"
+                  href={"#" + slug(field)}
+                  aria-label={"View " + field + " work"}
+                >
+                  View work
+                </a>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );
@@ -479,8 +507,8 @@ function Enquire({
           <Check size={40} />
           <h2>Enquiry sent</h2>
           <p>
-            Thank you. Your message is in the studio inbox. The team can reply
-            using the contact details you shared.
+            Thank you for choosing {settings.name}. Your message is in the
+            studio inbox. We’ll reply using the contact details you shared.
           </p>
           <button className="pill black" onClick={close}>
             Done
@@ -506,7 +534,7 @@ function Enquire({
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
               >
-                {[...fields, "General"].map((f) => (
+                {[...publicFields, "General"].map((f) => (
                   <option value={f} key={f}>
                     {f === "General" ? "General enquiry" : f}
                   </option>
@@ -740,24 +768,39 @@ export default function PortfolioSite({
         ) : (
           <>
             <Hero settings={s} />
-            <Gallery projects={projects} settings={s} open={open} />
             <Services settings={s} open={open} />
-            <section id="studio" className="wrap block split">
-              <img
-                src={s.studio}
-                loading="lazy"
-                alt={"The studio at " + s.name}
-              />
-              <div>
-                <h2>The studio</h2>
-                {s.place && <p className="location">{s.place}</p>}
-                <p className="statement">{s.about}</p>
-                <button
-                  className="pill black"
-                  onClick={() => open({ interest: "General" })}
-                >
-                  Get in touch
-                </button>
+            <Gallery projects={projects} settings={s} open={open} />
+            <section id="studio">
+              <div className="wrap studioInner">
+                <div className="studioCopy">
+                  <Mark />
+                  <h2>
+                    {s.studio === asset("designer")
+                      ? "Meet the designer"
+                      : "The studio"}
+                  </h2>
+                  {s.place && <p className="location">{s.place}</p>}
+                  <p className="statement">{s.about}</p>
+                  <button
+                    className="pill black"
+                    onClick={() => open({ interest: "General" })}
+                  >
+                    Get in touch
+                  </button>
+                </div>
+                <figure className="studioPhoto">
+                  <img
+                    src={s.studio}
+                    loading="lazy"
+                    alt={
+                      s.studio === asset("designer")
+                        ? "The designer at " +
+                          s.name +
+                          " wearing a safety helmet and holding rolled building plans"
+                        : "The studio at " + s.name
+                    }
+                  />
+                </figure>
               </div>
             </section>
           </>
