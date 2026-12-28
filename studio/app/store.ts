@@ -7,6 +7,7 @@ import {
   type Enquiry,
   samples,
   fields,
+  publicFields,
 } from "./content";
 import { z } from "zod";
 
@@ -46,6 +47,7 @@ export const schema = z.object({
   rev: z.number().int().nonnegative(),
   settings: z.object({
     name: z.string().trim().min(1).max(50),
+    tagline: z.string().trim().max(65).optional(),
     place: z.string().max(100),
     email: optionalEmail,
     whatsapp: phone,
@@ -66,7 +68,7 @@ export const noteSchema = z
     name: z.string().trim().min(1).max(100),
     email: optionalEmail,
     phone: phone,
-    interest: z.enum([...fields, "General"]),
+    interest: z.enum([...publicFields, "General"]),
     message: z.string().trim().min(2).max(3000),
     project: z.string().max(80),
   })

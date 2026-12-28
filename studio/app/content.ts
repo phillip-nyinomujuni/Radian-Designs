@@ -1,5 +1,12 @@
+// Keep the editor's original array positions for previously saved portfolios.
 export const fields = ["Architecture", "Civil Works", "Fashion"] as const;
 export type Field = (typeof fields)[number];
+export const publicFields = [
+  "Fashion",
+  "Architecture",
+] as const satisfies readonly Field[];
+export const isPublicField = (field: Field) =>
+  publicFields.some((f) => f === field);
 export const slug = (s: string) => s.toLowerCase().replace(/ /g, "-");
 export const experiences = [
   "Project consultation",
@@ -23,6 +30,7 @@ export type Project = {
 };
 export type Settings = {
   name: string;
+  tagline?: string;
   about: string;
   place: string;
   email: string;
@@ -80,7 +88,7 @@ function sample(
     year: "",
     location: "",
     photos: photos.map(asset),
-    published: true,
+    published: isPublicField(field),
     sample: true,
   };
 }
@@ -92,15 +100,26 @@ export const initial: Portfolio = {
     email: "",
     whatsapp: "",
     instagram: "",
+    tagline: "Your Vision, Our Creativity.",
     about:
-      "A house begins with the way you spend your mornings. A dress begins with the way you want to move. At Radian Designs, we start each commission by listening to the person who will live with it.",
-    slides: [asset("campaign"), asset("residence"), asset("crossing")],
-    studio: asset("materials"),
-    brands: ["", "", "Radian Designs"],
+      "At Radian Designs, we turn your ideas into reality through creativity, quality and professionalism.",
+    slides: [asset("campaign"), asset("residence")],
+    studio: asset("designer"),
+    brands: ["Architecture & Design", "", "Fashion & Design"],
     services: [
-      "From early sketches to plans for your home, shop or studio. Tell us about the site, the rooms you need and how you want them to feel.",
+      [
+        "Architectural drawings",
+        "Building plans and designs",
+        "3D building visualization",
+        "Interior and exterior design concepts",
+      ].join("\n"),
       "Walkways, access routes, drainage and outdoor spaces. Share the location, the site conditions and the problem you want to solve.",
-      "A made-to-measure piece for an occasion or everyday wear. Bring an idea, your preferred fabric and the date you’ll need it. We’ll discuss the cut and arrange a fitting.",
+      [
+        "Clothing design and tailoring",
+        "Custom-made outfits",
+        "Cultural and traditional wear",
+        "Fashion consultations",
+      ].join("\n"),
     ],
   },
   projects: [
@@ -175,14 +194,33 @@ export const initial: Portfolio = {
   ],
 };
 export const samples = new Set([
+  asset("materials"),
+  asset("crossing"),
   ...initial.settings.slides,
   initial.settings.studio,
   ...initial.projects.flatMap((p) => p.photos),
 ]);
-export const publicContent = (p: Portfolio): Portfolio => ({
-  ...p,
-  projects: p.projects.filter((x) => x.published),
-});
+export function publicContent({
+  rev,
+  settings,
+  projects,
+}: Portfolio): Portfolio {
+  // Older studio snapshots may still contain the bridge slide or published
+  // Civil Works projects. Keep those out of the visitor-facing response.
+  const slides = settings.slides.filter((url) => url !== asset("crossing"));
+  const visible = (items: string[]) =>
+    items.map((item, i) => (isPublicField(fields[i]) ? item : ""));
+  return {
+    rev,
+    settings: {
+      ...settings,
+      slides: slides.length ? slides : initial.settings.slides,
+      brands: visible(settings.brands),
+      services: visible(settings.services),
+    },
+    projects: projects.filter((p) => p.published && isPublicField(p.field)),
+  };
+}
 export const waLink = (number: string, text = "") =>
   "https://wa.me/" +
   number.replace(/\D/g, "") +

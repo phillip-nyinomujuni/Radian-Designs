@@ -1,13 +1,13 @@
 # Radian Designs
 
-The homepage, project galleries and enquiry form share one portfolio. The studio dashboard at /admin manages all three disciplines. The homepage, studio photograph and sample projects use illustrative AI-generated imagery. Replace these with approved work and check the descriptions before a public launch.
+The homepage, project galleries and enquiry form share one portfolio. Visitors see Fashion and Architecture. Civil Works projects stay private in the dashboard. The slideshow and sample projects use illustrative AI-generated imagery. The Studio section uses an approved AI-enhanced portrait based on the supplied flyer.
 
 ## Studio guide
 
 - Sign in to /admin using the owner’s ChatGPT account. Open **Editor access** to add or replace one trusted editor by their ChatGPT sign-in email. The dashboard allows that person to manage projects, contact details and client enquiries. For a private site, they will also need permission to view the site. Changing the dashboard editor does not change site sharing.
 - Choose **Projects** and **Add project**. Select the business, enter a title and add up to twelve photos. The first photo appears on the portfolio grid. Use **Set cover** to change it. A draft is hidden from visitors. Publish when ready or move the work back to drafts to hide it.
 - The first six published projects appear in the initial gallery. Reorder them with the up and down controls. Use **Remove sample projects** to remove illustrative examples. Sample labels are removed from edited projects once all example photos are replaced. Also update the accompanying descriptions.
-- Open **Studio details** to replace the slideshow and studio photo, edit the main studio name, individual business names, service descriptions and introduction, and add contact channels. Use a country code for WhatsApp. Unfilled contact channels are hidden. Use a wide photograph with the subject on the right for the opening slide.
+- Open **Studio details** to replace the slideshow and studio photo, edit the studio name, tagline, business headings and introduction, and add contact channels. Enter each service on its own line to display the list of services. Use a country code for WhatsApp. Unfilled contact channels are hidden. Use a wide photograph with the subject on the right for the opening slide.
 - **Inbox** shows the most recent 1,000 enquiries and fitting requests, with the referenced work. Check the inbox regularly and use the contact links to reply. Messages are stored in the database. The form does not send notifications or confirm appointments. Mark requests as read, archive them or delete them when no longer needed.
 
 ## Technical notes
@@ -25,7 +25,7 @@ node --import ./scripts/sites-env.mjs node_modules/wrangler/bin/wrangler.js d1 e
 npm run dev
 ```
 
-Instrument Serif and DM Sans are self-hosted. Their licenses are included under public/fonts.
+Instrument Serif, DM Sans and Allura are self-hosted. Their licenses are included under public/fonts.
 
 ## Working from GitHub
 
@@ -40,6 +40,6 @@ npm run build
 node --import ./scripts/sites-env.mjs tests/studio.mjs
 ```
 
-The mobile gallery fits each slide inside the phone width and displays the title below it. At desktop sizes the photo fills the screen behind the title. Test the hero at narrow widths with all three sample images, then try a portrait upload.
+The mobile hero fits each slide to the phone width and keeps the title over the image. On desktop the photo fills the screen. Test both slides at narrow widths, the service links and the Studio portrait after changing the images.
 
 For production, configure a trusted sign-in gateway, set the STUDIO_OWNER server secret and provide the matching database and object storage bindings. Hosted sign-in is unavailable on an ordinary local clone. The test suite uses simulated accounts and disposable storage.
