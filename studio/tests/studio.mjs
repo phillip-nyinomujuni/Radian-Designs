@@ -62,6 +62,18 @@ try {
     photos = handler("photos/[key]");
   const { initial, publicContent } = load(resolve("app/content"));
   const { content } = load(resolve("app/store"));
+  const legacy = structuredClone(initial);
+  legacy.projects.forEach((p) => {
+    p.published = true;
+  });
+  legacy.settings.slides.unshift("/images/crossing.webp");
+  const visible = publicContent(legacy);
+  assert.equal(visible.projects.length, 4);
+  assert.ok(!visible.projects.some((p) => p.field === "Civil Works"));
+  assert.ok(!visible.settings.slides.includes("/images/crossing.webp"));
+  assert.equal(visible.settings.services[1], "");
+  assert.equal(legacy.projects.length, 6);
+  assert.equal(legacy.settings.slides.length, 3);
   const bind = (obj, kind = "same-origin") =>
     new Request("https://test.invalid/", {
       method: "POST",
@@ -93,6 +105,10 @@ try {
   };
   assert.equal(
     (await enquiries.POST(bind({ ...note, email: "" }))).status,
+    400,
+  );
+  assert.equal(
+    (await enquiries.POST(bind({ ...note, interest: "Civil Works" }))).status,
     400,
   );
   assert.equal((await enquiries.POST(bind(note))).status, 200);
@@ -134,7 +150,7 @@ try {
   assert.equal((await save(draft)).status, 409);
   assert.equal((await access("editor@example.test")).status, 200);
   user = null;
-  assert.equal(publicContent(await content()).projects.length, 6);
+  assert.equal(publicContent(await content()).projects.length, 4);
   assert.equal((await readPhoto()).status, 404);
   user = "editor@example.test";
   const editor = await (await studio.GET()).json();
@@ -142,17 +158,29 @@ try {
   assert.equal(editor.portfolio.projects[0].title, "Original");
   assert.equal((await access("anyone@example.test")).status, 400);
   editor.portfolio.projects[0].published = true;
+  assert.equal(
+    editor.portfolio.settings.tagline,
+    "Your Vision, Our Creativity.",
+  );
+  for (const i of [0, 2]) {
+    assert.equal(editor.portfolio.settings.services[i].split("\n").length, 4);
+  }
+  editor.portfolio.settings.tagline = "A new line";
+  editor.portfolio.settings.services[2] = "Tailoring\nBridal wear";
   editor.portfolio.settings.name = "Test Studio";
   assert.equal((await save(editor.portfolio)).status, 200);
   user = null;
   assert.equal((await readPhoto()).status, 200);
-  assert.equal(publicContent(await content()).projects.length, 7);
-  assert.equal(publicContent(await content()).settings.name, "Test Studio");
+  assert.equal(publicContent(await content()).projects.length, 5);
+  const published = publicContent(await content()).settings;
+  assert.equal(published.name, "Test Studio");
+  assert.equal(published.tagline, "A new line");
+  assert.equal(published.services[2], "Tailoring\nBridal wear");
   user = env.STUDIO_OWNER;
   const latest = await content();
   latest.projects.shift();
   assert.equal((await save(latest)).status, 200);
-  assert.equal(publicContent(await content()).projects.length, 6);
+  assert.equal(publicContent(await content()).projects.length, 4);
   for (const status of ["read", "archived", "delete"]) {
     const updated = await (
       await studio.POST(
