@@ -4,7 +4,8 @@ The homepage, project galleries and enquiry form share one portfolio. Visitors s
 
 ## Studio guide
 
-- Sign in to /admin using the owner’s ChatGPT account. Open **Editor access** to add or replace one trusted editor by their ChatGPT sign-in email. The dashboard allows that person to manage projects, contact details and client enquiries. For a private site, they will also need permission to view the site. Changing the dashboard editor does not change site sharing.
+- Bookmark **/admin**. The public site has no login link. Choose **Set up with a code**, enter the username `owner`, paste your private setup code and set a password of at least 12 characters. Use **Sign in** on later visits. Sign out before leaving a shared device.
+- Open **Editor access** to give one trusted person their own login. Enter their email, create a code and copy it before leaving the tab. Privately send them the dashboard address and their code. They have 48 hours to choose **Set up with a code** and enter their email and code. They can manage work, studio details and client enquiries. Replacing or removing access ends their current sessions. No email is sent automatically.
 - Choose **Projects** and **Add project**. Select the business, enter a title and add up to twelve photos. The first photo appears on the portfolio grid. Use **Set cover** to change it. A draft is hidden from visitors. Publish when ready or move the work back to drafts to hide it.
 - The first six published projects appear in the initial gallery. Reorder them with the up and down controls. Use **Remove sample projects** to remove illustrative examples. Sample labels are removed from edited projects once all example photos are replaced. Also update the accompanying descriptions.
 - Open **Studio details** to replace the slideshow and studio photo, edit the studio name, tagline, business headings and introduction, and add contact channels. Enter each service on its own line to display the list of services. Use a country code for WhatsApp. Unfilled contact channels are hidden. Use a wide photograph with the subject on the right for the opening slide.
@@ -12,16 +13,21 @@ The homepage, project galleries and enquiry form share one portfolio. Visitors s
 
 ## Technical notes
 
-The Vinext application runs as a Cloudflare Worker. The hosting manifest declares D1 (DB) and R2 (BUCKET). The hosted sign-in gateway supplies visitor identity. Set STUDIO_OWNER as a secret to the owner’s verified sign-in email. Only deploy behind a trusted gateway that strips untrusted identity headers. Do not expose the raw Worker without a trusted identity layer.
+The Vinext application runs as a Cloudflare Worker. The hosting manifest declares D1 (DB) and R2 (BUCKET).
+
+Set the optional server secret `STUDIO_OWNER` to the owner's contact email. For initial setup or recovery, generate 24 cryptographically random bytes and encode them as unpadded base64url. Privately give this single-use code to the owner. Store only its SHA-256 hex digest followed by a colon and an expiry timestamp in Unix milliseconds in the `STUDIO_SETUP` server secret. Deploy the updated environment. A recovery code must be new and expire later than the previous one. Using it replaces the owner password and invalidates existing owner sessions. Keep credentials out of source control.
+
+The dashboard uses salted scrypt password hashes and HTTPS-only session cookies that expire after 12 hours. The second migration adds new tables and leaves existing work, uploads, enquiries and the legacy editor record intact. Invite any previous editor again to set up a password.
 
 Source migrations live under drizzle and are copied to dist/.openai/drizzle at build time. Browser uploads are resized and re-encoded to JPEG. Unreferenced files remain in private storage, and the photo route checks published references or editor access. Deleting a project removes its portfolio record. It does not purge objects from storage.
 
-Install with npm run install:ci. Run node_modules/.bin/tsc --noEmit and npm run build. Run node --import ./scripts/sites-env.mjs tests/studio.mjs to exercise the request handlers with temporary local D1 and R2 and simulated accounts.
+Install with npm run install:ci. Run node_modules/.bin/tsc --noEmit and npm run build. Run node --import ./scripts/sites-env.mjs tests/studio.mjs to exercise the request handlers with temporary local D1 and R2 and disposable accounts.
 
-Apply the schema to a new, empty local database before running the dev server. Do not reapply this migration to an existing database.
+Apply the schema to a new, empty local database before running the dev server. On an existing database apply only pending migrations, in order.
 
 ```
 node --import ./scripts/sites-env.mjs node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_studio.sql
+node --import ./scripts/sites-env.mjs node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_studio_access.sql
 npm run dev
 ```
 
@@ -42,4 +48,4 @@ node --import ./scripts/sites-env.mjs tests/studio.mjs
 
 The mobile hero fits each slide to the phone width and keeps the title over the image. On desktop the photo fills the screen. Test both slides at narrow widths, the service links and the Studio portrait after changing the images.
 
-For production, configure a trusted sign-in gateway, set the STUDIO_OWNER server secret and provide the matching database and object storage bindings. Hosted sign-in is unavailable on an ordinary local clone. The test suite uses simulated accounts and disposable storage.
+Configure the two storage bindings, apply the pending migrations and follow the owner setup instructions above. Use an independent code for each environment.

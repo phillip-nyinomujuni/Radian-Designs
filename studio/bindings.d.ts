@@ -3,5 +3,6 @@ declare namespace Cloudflare {
     DB: D1Database;
     BUCKET: R2Bucket;
     STUDIO_OWNER?: string;
+    STUDIO_SETUP?: string;
   }
 }
