@@ -1,5 +1,6 @@
-// Exercise the same request handlers against temporary D1 and R2 storage with simulated identities.
+// Exercise the same request handlers against temporary D1 and R2 storage with disposable accounts.
 // Run after a build: node --import ./scripts/sites-env.mjs tests/studio.mjs
+import { createHash, randomBytes } from "node:crypto";
 import { getPlatformProxy } from "wrangler";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,10 +17,12 @@ try {
     BUCKET: proxy.env.BUCKET,
     STUDIO_OWNER: "owner@example.test",
   };
-  const sql = readFileSync("drizzle/0000_studio.sql", "utf8");
-  for (const q of sql.split("--> statement-breakpoint"))
-    await env.DB.prepare(q.trim()).run();
-  let user = null;
+  for (const file of ["0000_studio.sql", "0001_studio_access.sql"]) {
+    const sql = readFileSync("drizzle/" + file, "utf8");
+    for (const q of sql.split("--> statement-breakpoint"))
+      await env.DB.prepare(q.trim()).run();
+  }
+  let cookie = "";
   const modules = new Map();
   const nodeRequire = createRequire(import.meta.url);
   function load(path) {
@@ -37,15 +40,12 @@ try {
       if (s === "cloudflare:workers") return { env };
       if (s === "next/headers")
         return {
-          headers: async () =>
-            new Headers(
-              user
-                ? {
-                    "oai-authenticated-user-id": "test-" + user,
-                    "oai-authenticated-user-email": user,
-                  }
-                : {},
-            ),
+          headers: async () => new Headers({
+            cookie,
+            // Platform identity alone must not grant access.
+            "oai-authenticated-user-id": "test",
+            "oai-authenticated-user-email": env.STUDIO_OWNER,
+          }),
         };
       if (s === "next/navigation") return {};
       return s.startsWith(".")
@@ -112,9 +112,34 @@ try {
     400,
   );
   assert.equal((await enquiries.POST(bind(note))).status, 200);
-  user = "unapproved@example.test";
+  const rand = () => randomBytes(24).toString("base64url");
+  const password = rand();
+  const code = rand();
+  const setup = { action: "setup", login: "owner", password, code };
+  const submit = (data) => studio.POST(bind(data));
+  const token = (res) => {
+    assert.equal(res.status, 200);
+    const header = res.headers.get("set-cookie");
+    assert.match(header, /^__Host-radian=.+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200$/);
+    return header.split(";")[0];
+  };
+  assert.equal((await submit(setup)).status, 403);
+  const setupHash = createHash("sha256").update(code).digest("hex");
+  env.STUDIO_SETUP = setupHash + ":" + (Date.now() - 1);
+  assert.equal((await submit(setup)).status, 403);
+  env.STUDIO_SETUP = setupHash + ":" + (Date.now() + 60000);
+  assert.equal((await studio.POST(bind(setup, "cross-site"))).status, 403);
+  assert.equal((await submit({ ...setup, password: "short" })).status, 400);
+  assert.equal((await submit({ ...setup, code: rand() })).status, 403);
+  cookie = token(await submit(setup));
+  assert.equal((await submit(setup)).status, 403);
+  assert.equal((await studio.GET()).status, 200);
+  assert.match((await submit({ action: "logout" })).headers.get("set-cookie"), /Max-Age=0/);
   assert.equal((await studio.GET()).status, 403);
-  user = env.STUDIO_OWNER;
+  const login = { action: "login", login: "owner", password };
+  assert.equal((await submit({ ...login, password: rand() })).status, 403);
+  const ownerCookie = token(await submit(login));
+  cookie = ownerCookie;
   assert.equal(
     (
       await studio.POST(
@@ -148,11 +173,21 @@ try {
   };
   assert.equal((await save(draft)).status, 200);
   assert.equal((await save(draft)).status, 409);
-  assert.equal((await access("editor@example.test")).status, 200);
-  user = null;
+  const editorName = "editor@example.test";
+  const invitation = (await (await access(editorName)).json()).invitation;
+  assert.equal(invitation.length, 32);
+  assert.equal((await (await studio.GET()).json()).invitation, undefined);
+  cookie = "";
   assert.equal(publicContent(await content()).projects.length, 4);
   assert.equal((await readPhoto()).status, 404);
-  user = "editor@example.test";
+  const editorPassword = rand();
+  const claim = { ...setup, login: editorName, password: editorPassword, code: invitation };
+  assert.equal((await submit({ ...claim, login: "another@example.test" })).status, 403);
+  cookie = token(await submit(claim));
+  assert.equal((await submit(claim)).status, 403);
+  const editorLogin = { action: "login", login: editorName, password: editorPassword };
+  const editorCookie = token(await submit(editorLogin));
+  cookie = editorCookie;
   const editor = await (await studio.GET()).json();
   assert.equal(editor.owner, false);
   assert.equal(editor.portfolio.projects[0].title, "Original");
@@ -169,14 +204,14 @@ try {
   editor.portfolio.settings.services[2] = "Tailoring\nBridal wear";
   editor.portfolio.settings.name = "Test Studio";
   assert.equal((await save(editor.portfolio)).status, 200);
-  user = null;
+  cookie = "";
   assert.equal((await readPhoto()).status, 200);
   assert.equal(publicContent(await content()).projects.length, 5);
   const published = publicContent(await content()).settings;
   assert.equal(published.name, "Test Studio");
   assert.equal(published.tagline, "A new line");
   assert.equal(published.services[2], "Tailoring\nBridal wear");
-  user = env.STUDIO_OWNER;
+  cookie = ownerCookie;
   const latest = await content();
   latest.projects.shift();
   assert.equal((await save(latest)).status, 200);
@@ -191,11 +226,17 @@ try {
     else assert.equal(updated.messages[0].status, status);
   }
   assert.equal((await access("")).status, 200);
-  user = "editor@example.test";
+  cookie = editorCookie;
   assert.equal((await studio.GET()).status, 403);
   assert.equal((await readPhoto()).status, 404);
+  assert.equal((await submit(editorLogin)).status, 403);
+  cookie = ownerCookie;
+  await env.DB.prepare("UPDATE studio_sessions SET expires=0").run();
+  assert.equal((await studio.GET()).status, 403);
+  for (let i = 0; i < 10; i++) await submit({ ...setup, code: rand() });
+  assert.equal((await submit(login)).status, 429);
   console.log(
-    "Passed: owner, editor, revocation, unauthorised access, enquiries, inbox, project changes, drafts, revisions, settings, uploads, visibility.",
+    "Passed: one-time setup, password login, sign-out, session expiry, rate limiting, owner, editor, revocation, unauthorised access, enquiries, inbox, project changes, drafts, revisions, settings, uploads, visibility.",
   );
 } finally {
   await proxy.dispose();
