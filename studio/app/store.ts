@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "./chatgpt-auth";
+import { access } from "./studio-access";
+export { access };
 import {
   initial,
   type Dashboard,
@@ -78,20 +79,6 @@ export async function content(): Promise<Portfolio> {
     "SELECT rev,content FROM studio WHERE id=1",
   ).first<{ rev: number; content: string }>();
   return row ? { ...JSON.parse(row.content), rev: row.rev } : initial;
-}
-export async function access() {
-  const user = await getChatGPTUser();
-  if (!user) return null;
-  const email = user.email.trim().toLowerCase();
-  const owner =
-    !!env.STUDIO_OWNER && email === env.STUDIO_OWNER.toLowerCase().trim();
-  const editor =
-    (await env.DB.prepare("SELECT email FROM editor WHERE id=1").first<string>(
-      "email",
-    )) || "";
-  if (owner) return { email, owner, editor };
-  if (editor && email === editor) return { email, owner: false };
-  return null;
 }
 export function respond(obj: unknown, status = 200) {
   return Response.json(obj, {
