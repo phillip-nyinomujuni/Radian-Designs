@@ -566,10 +566,12 @@ function Profile({
   );
 }
 function Access({
+  invitation,
   editor,
   save,
   busy,
 }: {
+  invitation: string;
   editor: string;
   save: Save;
   busy: boolean;
@@ -583,9 +585,9 @@ function Access({
         studio details and read or delete client enquiries.
       </p>
       <p>
-        Use the email they sign in to ChatGPT with. If the site is private, also
-        give them viewer access through the site’s sharing settings. This form
-        does not send an invitation.
+        Enter the editor’s email to create a private setup code. A new code
+        signs out the previous editor and replaces their access immediately.
+        No email is sent.
       </p>
       <form
         className="form"
@@ -613,8 +615,8 @@ function Access({
           set={set}
         />
         <div className="formActions">
-          <button className="pill black" disabled={busy || editor === email}>
-            Save editor
+          <button className="pill black" disabled={busy}>
+            {editor ? "Replace access and get code" : "Create editor code"}
           </button>
           {editor && (
             <button
@@ -631,6 +633,19 @@ function Access({
           )}
         </div>
       </form>
+      {invitation && (
+        <div className="studioCode" role="status">
+          <strong>One-time code for {editor}</strong>
+          <input
+            aria-label="Editor setup code"
+            readOnly
+            value={invitation}
+            onFocus={(e) => e.currentTarget.select()}
+            onClick={(e) => e.currentTarget.select()}
+          />
+          <p>Copy this code now. It disappears when you leave this tab and expires in 48 hours. Share it privately with the editor. At {window.location.origin}/admin, they can choose “Set up with a code” and enter their email and this code to choose a password.</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -758,13 +773,8 @@ function blank(): Project {
     sample: false,
   };
 }
-export default function Desk({
-  data,
-  logout,
-}: {
-  data: Dashboard;
-  logout: string;
-}) {
+export default function Desk({ data }: { data: Dashboard }) {
+  const [invitation, setInvitation] = useState("");
   const [d, update] = useState(data),
     [tab, choose] = useState("Projects"),
     [editing, edit] = useState<Project | null>(null);
@@ -779,7 +789,9 @@ export default function Desk({
     error("");
     notify("");
     try {
-      update(await post("studio", payload));
+      const { invitation, ...result } = await post("studio", payload);
+      setInvitation(invitation || "");
+      update(result as Dashboard);
       notify(notice);
       return true;
     } catch (e) {
@@ -811,6 +823,7 @@ export default function Desk({
     notify("");
     error("");
     edit(null);
+    if (t !== tab) setInvitation("");
     choose(t);
     scrollTop();
     if (t === "Inbox") refresh();
@@ -838,9 +851,22 @@ export default function Desk({
             <a href="/" target="_blank" rel="noreferrer">
               View site
             </a>
-            <a href={logout} target="_top">
+            <button
+              disabled={busy}
+              onClick={async () => {
+                if (editing && !confirm("Sign out without saving this project?")) return;
+                setBusy(true);
+                try {
+                  await post("studio", { action: "logout" });
+                  window.location.replace("/admin");
+                } catch {
+                  error("Could not sign out. Check your connection and try again.");
+                  setBusy(false);
+                }
+              }}
+            >
               Sign out
-            </a>
+            </button>
           </div>
         </div>
       </header>
@@ -887,6 +913,7 @@ export default function Desk({
         ) : tab === "Editor access" ? (
           <Access
             key={d.editor}
+            invitation={invitation}
             editor={d.editor || ""}
             save={save}
             busy={busy}
