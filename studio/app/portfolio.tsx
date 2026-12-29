@@ -819,7 +819,7 @@ export default function PortfolioSite({
             <span>
               © {new Date().getFullYear()} {s.name}
             </span>
-            <a href="/admin">Studio login</a>
+            <a href="/#home">Back to top ↑</a>
           </div>
         </div>
       </footer>

@@ -8,6 +8,7 @@ import {
   safeWrite,
   schema,
 } from "../../store";
+import { signIn, signOut, replaceEditor } from "../../studio-access";
 import { z } from "zod";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -18,21 +19,22 @@ export async function GET() {
 }
 export async function POST(request: Request) {
   if (!safeWrite(request)) return fail("Request not accepted.", 403);
+  const data = await body(request);
+  if (!data) return fail("Check your submission and try again.");
+  if (data.action === "logout") return signOut();
+  if (data.action === "login" || data.action === "setup") return signIn(request, data);
   const user = await access();
   if (!user)
     return fail("You need studio access. Sign in again and retry.", 403);
-  const data = await body(request);
-  if (!data) return fail("Check your submission and try again.");
   if (data.action === "editor" && user.owner) {
     const email = z
       .union([z.literal(""), z.string().email().max(240)])
       .safeParse(data.email);
     if (!email.success) return fail("Enter a valid editor email.");
-    await env.DB.prepare(
-      "INSERT OR REPLACE INTO editor (id,email) VALUES (1,?)",
-    )
-      .bind(email.data.toLowerCase())
-      .run();
+    const login = email.data.toLowerCase();
+    if (login && login === user.email) return fail("Use a different email for the editor.");
+    const invitation = await replaceEditor(login);
+    return respond({ ...await dashboard({ ...user, editor: login }), invitation });
   } else if (data.action === "message") {
     if (!z.string().uuid().safeParse(data.id).success)
       return fail("Unknown message.");

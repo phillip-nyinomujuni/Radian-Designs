@@ -310,3 +310,70 @@
   border-top: 1px solid var(--line);
   padding-top: 25px;
 }
+
+.studioLogin {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 6vw, 80px) 22px;
+  background: linear-gradient(120deg, #f8f0f7, var(--paper) 60%, #fff6e6);
+  border-top: 4px solid var(--logo-gold);
+}
+.loginPanel {
+  width: min(100%, 392px);
+  min-width: 0;
+}
+.loginBrand,
+.loginBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.loginBrand {
+  font: 1.8rem var(--serif);
+}
+.loginBrand .mark {
+  width: 68px;
+}
+.studioLogin h1 {
+  margin: 30px 0 10px;
+  font-size: clamp(2.85rem, 8vw, 4rem);
+}
+.loginPassword {
+  position: relative;
+  min-width: 0;
+}
+.loginPassword input:not([type="checkbox"]) {
+  margin-top: 6px;
+  padding-right: 50px;
+}
+.loginPassword button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 47px;
+  width: 47px;
+  display: grid;
+  place-items: center;
+}
+.loginSwitch {
+  justify-self: center;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.loginBack {
+  color: var(--muted);
+  margin-top: 36px;
+  font-size: 0.91rem;
+}
+.studioCode {
+  display: grid;
+  margin-top: 22px;
+  gap: 10px;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+.studioCode input {
+  font-family: monospace;
+}
